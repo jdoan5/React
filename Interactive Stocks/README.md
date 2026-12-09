@@ -15,10 +15,14 @@ The API key is kept **server-side** behind a tiny proxy, and the app falls back 
   previous close, and volume.
 - **Interactive SVG chart** with a hover crosshair + tooltip and **1W / 1M / 3M / 1Y** ranges.
   The line/area is coloured green or red by the range's overall move.
-- **Watchlist** saved to `localStorage`, each row with a sparkline and live change.
-- **Graceful degradation** — if there's no API key (or the API errors / rate-limits), the app
-  shows clearly-labelled demo data instead of breaking.
-- **Tested core** — parsers, chart geometry, and the mock generator have a Vitest suite.
+- **Watchlist** saved to `localStorage`. Each row shows the last close, the day's change, and a
+  sparkline of the stock's **real** past month — from the same request as the price, so it costs
+  nothing extra.
+- **Honest data states** — demo data appears only when no API key is configured, and then the whole
+  app says so. A rate limit waits and retries; any other failure shows as "No data" with a retry
+  button. Nothing is ever silently replaced with invented prices.
+- **Tested core** — the request queue, the API client, parsers, chart geometry and the mock
+  generator have a Vitest suite.
 
 ## Architecture — keeping the API key safe
 
@@ -51,9 +55,27 @@ src/
 └── components/        SearchBar · QuoteHeader · PriceChart · RangeTabs · StatGrid · Watchlist · Sparkline
 ```
 
-The endpoints used are Polygon.io-compatible: `/v3/reference/tickers` (search),
-`/v2/aggs/ticker/{t}/range/1/day/{from}/{to}` (bars), and
-`/v2/snapshot/locale/us/markets/stocks/tickers/{t}` (quote).
+The endpoints used are Polygon.io-compatible: `/v3/reference/tickers` (search) and
+`/v2/aggs/ticker/{t}/range/1/day/{from}/{to}` (daily bars). The quote is derived from the daily bars
+— the snapshot endpoint is not part of the free plan (it answers `403 NOT_AUTHORIZED`).
+
+## Working within five calls a minute
+
+The free massive.com plan allows **5 requests a minute**, and because one key sits behind the proxy,
+every visitor shares that budget. Four things keep the app inside it:
+
+1. **One request per stock.** Each stock's full two years of daily bars are fetched once, and every
+   view is a slice of that: the 1W/1M/3M/1Y charts, the quote, the watchlist sparkline. Switching
+   ranges, or clicking a watchlist row you have already loaded, costs nothing.
+2. **Shared requests.** When the main panel and a watchlist row ask for the same stock at the same
+   moment, they share one call ([`lib/massive.ts`](src/lib/massive.ts)).
+3. **A request queue** ([`lib/requestQueue.ts`](src/lib/requestQueue.ts)). The stock you are looking
+   at goes before the watchlist rows. On a `429`, the whole queue pauses — 15s, then 30s, then 60s
+   — and retries, instead of every caller colliding again. A request nobody is waiting for any more
+   is cancelled before it is sent.
+4. **Edge caching.** The data is end-of-day, so successful responses are cached at Vercel's edge for
+   15 minutes (with a day of stale-while-revalidate): repeat visitors are served without spending
+   the quota. Errors are never cached.
 
 ## Getting started
 

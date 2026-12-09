@@ -12,14 +12,31 @@ import { StatGrid } from './components/StatGrid'
 import { Watchlist } from './components/Watchlist'
 import { DemoBadge } from './components/DemoBadge'
 
+/** A real failure, said plainly — this used to be silently replaced with demo prices. */
+function Unavailable({ what, failure, onRetry }: { what: string; failure?: string; onRetry: () => void }) {
+  return (
+    <div className="chart chart--empty panel-error" role="status">
+      <p>
+        {failure === 'rate-limited'
+          ? `Couldn't load ${what}: the data provider allows only a few calls a minute.`
+          : `No data came back for ${what}.`}
+      </p>
+      <button className="panel-error__retry" onClick={onRetry} type="button">
+        Try again
+      </button>
+    </div>
+  )
+}
+
 export default function App() {
   const [symbol, setSymbol] = useState(DEFAULT_SYMBOL)
   const [range, setRange] = useState<RangeKey>('1M')
 
-  const { quote, isMock: quoteMock } = useQuote(symbol)
-  const { bars, loading: barsLoading, isMock: barsMock } = useBars(symbol, range)
+  const { quote, status: quoteStatus, failure: quoteFailure, retry: retryQuote } = useQuote(symbol)
+  const { bars, status: barsStatus, failure: barsFailure, retry: retryBars } = useBars(symbol, range)
   const { symbols, has, toggle, remove } = useWatchlist()
-  const isMock = quoteMock || barsMock
+  // Demo data only when no API key is configured — and then the badge says so.
+  const isMock = quoteStatus === 'demo' || barsStatus === 'demo'
 
   return (
     <div className="app">
@@ -36,17 +53,23 @@ export default function App() {
         <section className="panel main-panel">
           {quote ? (
             <>
-              <QuoteHeader quote={quote} starred={has(symbol)} onToggleStar={() => toggle(symbol)} />
+              {/* The star acts on the stock the header SHOWS: while the next one loads,
+                  that is still the previous stock. */}
+              <QuoteHeader quote={quote} starred={has(quote.symbol)} onToggleStar={() => toggle(quote.symbol)} />
               <div className="chart-head">
                 <RangeTabs value={range} onChange={setRange} />
               </div>
-              {barsLoading && bars.length === 0 ? (
-                <div className="chart chart--empty">Loading…</div>
+              {bars.length > 0 ? (
+                <PriceChart bars={[...bars]} />
+              ) : barsStatus === 'unavailable' ? (
+                <Unavailable failure={barsFailure} onRetry={retryBars} what={`the ${range} chart`} />
               ) : (
-                <PriceChart bars={bars} />
+                <div className="chart chart--empty">Loading…</div>
               )}
               <StatGrid quote={quote} />
             </>
+          ) : quoteStatus === 'unavailable' ? (
+            <Unavailable failure={quoteFailure} onRetry={retryQuote} what={symbol} />
           ) : (
             <div className="chart chart--empty">Loading…</div>
           )}
