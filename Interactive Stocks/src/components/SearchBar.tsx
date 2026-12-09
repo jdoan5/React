@@ -41,6 +41,8 @@ export function SearchBar({ onSelect }: Props) {
       <input
         value={query}
         placeholder="Search symbol or company…"
+        // The proxy refuses longer searches (api/_handler.ts); keep the two equal.
+        maxLength={64}
         autoComplete="off"
         spellCheck={false}
         onChange={(e) => {
