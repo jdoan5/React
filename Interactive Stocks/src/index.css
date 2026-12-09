@@ -523,3 +523,88 @@ a {
     display: none;
   }
 }
+
+/* --- Watchlist states (real data, loading, or a labelled failure) --------- */
+.watchlist__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.watchlist__head .watchlist__title {
+  margin-bottom: 0;
+}
+.watchlist__note {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.spark--empty {
+  display: inline-block;
+  width: 72px;
+  height: 28px;
+  flex: none;
+  background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
+  opacity: 0.6;
+}
+.wl-row__status {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.wl-row__retry {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 6px 6px;
+}
+.wl-row__retry:hover,
+.wl-row__retry:focus-visible {
+  color: var(--text);
+}
+/* The remove button was hover-only: invisible to keyboard users, and to every
+   touch screen, which has no hover at all. */
+.wl-row:focus-within .wl-row__remove,
+.wl-row__remove:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .wl-row__remove {
+    opacity: 1;
+  }
+}
+
+/* --- Main panel failure ------------------------------------------------- */
+.panel-error {
+  gap: 12px;
+  text-align: center;
+  color: var(--text-dim);
+}
+.panel-error__retry {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.panel-error__retry:hover,
+.panel-error__retry:focus-visible {
+  background: var(--surface-3);
+}
+
+/* Visually hidden, still read by screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

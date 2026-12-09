@@ -1,57 +1,23 @@
-import { useEffect, useState } from 'react'
-import type { Quote } from '../types'
-import { massiveGet } from '../lib/massive'
-import { parseBars, quoteFromBars, type AggResponse } from '../lib/transform'
-import { mockQuote } from '../lib/mock'
-import { isoDay } from '../lib/format'
+import { useMemo } from 'react'
+import type { Priority } from '../lib/requestQueue'
+import { QUOTE_RANGE } from '../lib/series'
+import { quoteFromBars } from '../lib/transform'
 import { UNIVERSE } from '../data/universe'
+import { useSeries } from './useSeries'
 
 /**
- * Latest daily quote for a symbol, derived from the (widely-entitled) daily
- * aggregates endpoint. `delayMs` lets the watchlist defer to the main panel so
- * the primary view wins the rate-limit budget. Falls back to demo data on error.
+ * Latest end-of-day quote for a symbol, derived from its last month of daily
+ * bars. The same bars feed the watchlist sparkline, and they are the same
+ * request as the chart's default 1M range — so one stock costs one call.
  */
-export function useQuote(symbol: string, delayMs = 0) {
-  const [quote, setQuote] = useState<Quote | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [isMock, setIsMock] = useState(false)
+export function useQuote(symbol: string, priority: Priority = 'high') {
+  const { status, series, failure, retry } = useSeries(symbol, QUOTE_RANGE, priority)
 
-  useEffect(() => {
-    if (!symbol) return
-    setLoading(true)
-    const controller = new AbortController()
+  const quote = useMemo(() => {
+    if (!series) return null
+    const name = UNIVERSE.find((u) => u.symbol === series.symbol)?.name
+    return quoteFromBars(series.symbol, [...series.bars], name)
+  }, [series])
 
-    const run = async () => {
-      const name = UNIVERSE.find((u) => u.symbol === symbol)?.name
-      try {
-        const to = isoDay(Date.now())
-        const from = isoDay(Date.now() - 16 * 86_400_000)
-        const json = await massiveGet<AggResponse>(
-          `/v2/aggs/ticker/${symbol}/range/1/day/${from}/${to}?adjusted=true&sort=asc&limit=60`,
-          controller.signal,
-        )
-        const q = quoteFromBars(symbol, parseBars(json), name)
-        if (!q || !q.price) throw new Error('empty')
-        setQuote(q)
-        setIsMock(false)
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return
-        setQuote(mockQuote(symbol))
-        setIsMock(true)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    let timer: number | undefined
-    if (delayMs > 0) timer = window.setTimeout(() => void run(), delayMs)
-    else void run()
-
-    return () => {
-      controller.abort()
-      if (timer) window.clearTimeout(timer)
-    }
-  }, [symbol, delayMs])
-
-  return { quote, loading, isMock }
+  return { quote, bars: series?.bars ?? [], status, failure, retry }
 }
