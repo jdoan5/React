@@ -27,22 +27,33 @@ The API key is kept **server-side** behind a tiny proxy, and the app falls back 
 ## Architecture — keeping the API key safe
 
 The browser never sees the key. It calls a same-origin `/api/massive` proxy that attaches the
-key server-side and forwards an allow-listed path to massive.com. The exact same proxy logic runs
-in a **Vercel Edge Function** (production) and a **Vite dev middleware** (local), so behaviour is
+key server-side. The exact same proxy logic ([`api/_handler.ts`](api/_handler.ts)) runs in a
+**Vercel Edge Function** (production) and a **Vite dev middleware** (local), so behaviour is
 identical in both.
+
+The proxy forwards **only the two requests the app makes** — a stock's daily history and a ticker
+search — and it **rebuilds** each one from validated parts rather than passing the path along.
+A path is one of those two requests or it is refused (`400`) before it costs a call: no other
+endpoint, no `..` or percent-encoded tricks, no extra or altered parameters. The key travels in an
+`Authorization` header, never in a URL. Requests another website triggers in a visitor's browser
+(`Sec-Fetch-Site: cross-site`) are refused (`403`), so no other page can spend the shared quota.
+
+That is not authentication: a script outside a browser can still make the two allowed requests.
+They are read-only, end-of-day and cached at the edge, which keeps the cost of that low — a hard
+per-visitor limit would need a shared store such as Vercel KV.
 
 ```mermaid
 flowchart LR
     UI["React UI<br/>hooks: useQuote · useBars · useTickerSearch"] -->|/api/massive?path=…| P["proxy<br/>(Edge fn / Vite middleware)"]
-    P -->|+ apiKey, allow-listed| M["massive.com REST API"]
+    P -->|"history or search only, rebuilt<br/>+ key in Authorization header"| M["massive.com REST API"]
     M --> P --> UI
-    P -. "no key / error" .-> D["503 → client falls back to<br/>deterministic demo data"]
+    P -. "no key configured" .-> D["503 → client shows labelled<br/>deterministic demo data"]
     D -. dashed = fallback .-> UI
 ```
 
 ```
 api/
-├── _handler.ts        shared proxy logic (allow-list + key injection)
+├── _handler.ts        shared proxy logic (the two allowed requests + key)
 └── massive.ts         Vercel Edge Function
 vite.config.ts         dev middleware mirroring the Edge fn (port 5176)
 src/

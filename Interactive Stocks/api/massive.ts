@@ -14,6 +14,7 @@ export default async function handler(req: Request): Promise<Response> {
     path,
     process.env.MASSIVE_API_KEY,
     process.env.MASSIVE_BASE_URL ?? 'https://api.massive.com',
+    req.headers.get('sec-fetch-site'),
   )
   const ok = result.status >= 200 && result.status < 300
   return new Response(result.body, {

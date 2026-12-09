@@ -16,6 +16,7 @@ function massiveDevProxy(env: Record<string, string>): PluginOption {
           path,
           env.MASSIVE_API_KEY,
           env.MASSIVE_BASE_URL || 'https://api.massive.com',
+          typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'] : null,
         )
         res.statusCode = result.status
         res.setHeader('content-type', 'application/json')
