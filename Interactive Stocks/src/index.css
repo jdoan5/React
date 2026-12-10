@@ -18,6 +18,10 @@
   --accent: #38bdf8;
   --up: #22c55e;
   --down: #ef4444;
+  /* --down is for strokes and fills. As text it is under 4.5:1 on --surface-2 and
+     --surface-3 (selected and hovered rows); this lighter red is at least 5:1 on
+     every surface. --up is over 6:1 on all of them as it is. */
+  --down-text: #f87171;
   --grid: #34425a;
 
   --mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
@@ -64,7 +68,7 @@ a {
   color: var(--up);
 }
 .down {
-  color: var(--down);
+  color: var(--down-text);
 }
 
 .app {
@@ -175,7 +179,9 @@ a {
 }
 .search__empty {
   padding: 10px;
-  color: var(--text-mute);
+  /* "No matches" and why a search failed: --text-mute would be 3:1 on the
+     dropdown's --surface-2, under the 4.5:1 that small text needs. */
+  color: var(--text-dim);
   font-size: 13px;
 }
 
@@ -442,6 +448,9 @@ a {
 }
 .wl-row__main {
   flex: 1;
+  /* Lets the row shrink, rather than push the list wider, when 44px touch
+     targets sit beside it. */
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -461,6 +470,8 @@ a {
 }
 .spark {
   flex: 1;
+  /* The SVG may shrink below its 72px width attribute on a narrow row. */
+  min-width: 0;
   display: block;
 }
 .wl-row__price {
@@ -508,7 +519,8 @@ a {
 
 @media (max-width: 880px) {
   .layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): the one column must not grow to fit its widest row. */
+    grid-template-columns: minmax(0, 1fr);
   }
   .watchlist {
     position: static;
@@ -543,7 +555,8 @@ a {
   display: inline-block;
   width: 72px;
   height: 28px;
-  flex: none;
+  flex: 0 1 72px;
+  min-width: 0;
   background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
   opacity: 0.6;
 }
@@ -607,4 +620,497 @@ a {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* --- More stocks: layout ------------------------------------------------ */
+/* The movers sit under the main panel; the watchlist spans both rows, so it
+   stays sticky beside them. On one column the order is the DOM order, which is
+   also the reading order: the stock, then the watchlist, then the movers. */
+.layout {
+  grid-template-areas:
+    'main watch'
+    'movers watch';
+}
+.main-panel {
+  grid-area: main;
+  /* Clears the sticky top bar when a pick scrolls the panel into view. */
+  scroll-margin-top: 80px;
+}
+/* The panel and the panel headings take focus only so it is not lost (a pick on
+   a narrow screen, a retry button that unmounts). They are targets, not
+   controls, so they draw no ring. */
+.main-panel:focus,
+.movers__title:focus,
+.watchlist__title:focus {
+  outline: none;
+}
+/* While the picked stock loads, the previous one stays, dimmed and marked stale. */
+.main-panel__pending {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+/* The chart's drawing fades strongly; its hover tooltip, which holds text, is
+   left out. The name, price and stat values hold text, so they fade only
+   lightly, keeping every colour in them at 4.5:1 or more on the panel (the down
+   red is lowest, at 4.95:1). The symbol row and its star are not faded: an
+   opacity on .quote would fade the star too, and a child cannot undo it. */
+.main-panel--stale .chart__svg,
+.main-panel--stale .chart__crosshair,
+.main-panel--stale .chart__dot {
+  opacity: 0.5;
+}
+.main-panel--stale .quote__name,
+.main-panel--stale .quote__price,
+.main-panel--stale .stat__value {
+  opacity: 0.85;
+}
+.watchlist {
+  grid-area: watch;
+  align-self: start;
+}
+.movers {
+  grid-area: movers;
+  padding: 22px;
+  min-width: 0;
+}
+
+/* --- Dates beside prices ----------------------------------------------- */
+.quote__asof {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+/* --- Watchlist: market-priced rows ------------------------------------- */
+/* A long list scrolls inside the sticky aside, so rows out of sight are out of
+   the viewport too and request nothing (see useInView). */
+.watchlist__list {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.watchlist__head {
+  flex-wrap: wrap;
+}
+.watchlist__note {
+  text-align: right;
+}
+.watchlist__note--error {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.watchlist__retry,
+.movers__retry {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.watchlist__retry:hover,
+.movers__retry:hover {
+  background: var(--surface-3);
+}
+/* "Checking…": still focusable (aria-disabled, not disabled), visibly inactive. */
+.movers__retry[aria-disabled='true'] {
+  background: var(--surface-2);
+  color: var(--text-dim);
+  cursor: progress;
+}
+.wl-row__id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 50px;
+}
+.wl-row__date {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: var(--surface-3);
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Market movers ----------------------------------------------------- */
+.movers__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.movers__title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.movers__note {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.movers__lag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+  font-size: 13px;
+}
+/* A failed check, or what a finished one found, on its own line under the note. */
+.movers__lag-failed,
+.movers__lag-checked {
+  flex-basis: 100%;
+}
+.movers__status {
+  padding: 28px 8px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+.movers__status--error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.movers__switch {
+  margin: 18px 0 8px;
+}
+/* The switch reuses the range tabs' look; it is a set of toggle buttons, so the
+   pressed state, not a class, marks the list shown. */
+.range[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.movers__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mover {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+.mover__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(48px, 1fr) minmax(96px, auto) minmax(96px, auto);
+  grid-template-areas: 'sym price chg';
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.movers__list--active .mover__main {
+  grid-template-columns: minmax(48px, 1fr) minmax(96px, auto) minmax(96px, auto) minmax(84px, auto);
+  grid-template-areas: 'sym price chg traded';
+}
+.mover__main:hover {
+  background: var(--surface-2);
+}
+.mover__main[aria-current='true'] {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.mover__sym {
+  grid-area: sym;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mover__price {
+  grid-area: price;
+  text-align: right;
+  font-weight: 600;
+  font-size: 14px;
+}
+.mover__chg {
+  grid-area: chg;
+  text-align: right;
+  font-weight: 700;
+  font-size: 13px;
+}
+.mover__traded {
+  grid-area: traded;
+  text-align: right;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.mover__star {
+  border: none;
+  background: transparent;
+  color: var(--text-mute);
+  font-size: 17px;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.mover__star:hover {
+  color: var(--text);
+}
+.mover__star.is-on {
+  color: #fbbf24;
+}
+.movers__foot {
+  margin-top: 12px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+/* --- Sector funds ------------------------------------------------------ */
+.funds {
+  margin-top: 16px;
+}
+.funds__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.funds__title {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.funds__note {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+/* Equal tiles in a fixed order: the size and place of a tile never encode
+   anything, unlike a market-cap map, which this is not. */
+.funds__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+.funds__grid > li {
+  display: flex;
+}
+.fund {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  /* Tile text stays the plain text colour: the tint (set inline from the move)
+     would cut the contrast of dimmed or coloured text. */
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.fund:hover {
+  border-color: var(--border);
+}
+.fund[aria-current='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.fund__sector {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.fund__sym {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.fund__chg {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fund--none {
+  cursor: default;
+  color: var(--text-dim);
+}
+.fund--none .fund__chg {
+  font-weight: 600;
+}
+
+/* --- Forced colors ----------------------------------------------------- */
+/* High-contrast modes replace backgrounds, borders and shadows, which were the
+   only marks of the pressed list, the active chart range and the current row or
+   tile. Before the focus rings below, which have the same specificity, so a
+   focused current row still shows its focus ring. */
+@media (forced-colors: active) {
+  .range[aria-pressed='true'],
+  .range.is-active {
+    /* Without it the text backplate drawn in this mode hides HighlightText. */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* forced-color-adjust: none also keeps the accent focus ring below, about 2:1
+     on a light Canvas. More specific than .range:focus-visible, so this colour
+     wins wherever it sits. */
+  .range[aria-pressed='true']:focus-visible,
+  .range.is-active:focus-visible {
+    outline-color: CanvasText;
+  }
+  .mover__main[aria-current='true'],
+  .fund[aria-current='true'],
+  .wl-row.is-active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* --- Focus and touch --------------------------------------------------- */
+.range:focus-visible,
+.mover__main:focus-visible,
+.mover__star:focus-visible,
+.fund:focus-visible,
+.movers__retry:focus-visible,
+.watchlist__retry:focus-visible,
+.wl-row__main:focus-visible,
+.wl-row__retry:focus-visible,
+.wl-row__remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Inside the watchlist's scroll box an outside ring would be clipped. */
+.watchlist__list :focus-visible {
+  outline-offset: -2px;
+}
+/* Fingers need 44px targets; a mouse does not, so desktop rows stay compact. */
+@media (pointer: coarse) {
+  .range,
+  .mover__main,
+  .mover__star,
+  .fund,
+  .movers__retry,
+  .watchlist__retry,
+  .wl-row__main,
+  .wl-row__retry,
+  .wl-row__remove {
+    min-height: 44px;
+  }
+  .mover__star,
+  .wl-row__retry,
+  .wl-row__remove {
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 880px) {
+  .layout {
+    grid-template-areas:
+      'main'
+      'watch'
+      'movers';
+  }
+  /* One column: the page scrolls, so the list flows and rows below the fold
+     still cost nothing until reached. */
+  .watchlist__list {
+    max-height: none;
+    overflow: visible;
+  }
+  .movers {
+    padding: 16px;
+  }
+  /* Fits 375px: the $ traded column moves under the symbol in Most active. */
+  .mover__main {
+    grid-template-columns: minmax(0, 1fr) minmax(76px, auto) minmax(72px, auto);
+    gap: 6px;
+    padding: 9px 6px;
+  }
+  .movers__list--active .mover__main {
+    grid-template-columns: minmax(0, 1fr) minmax(76px, auto) minmax(72px, auto);
+    grid-template-areas:
+      'sym price chg'
+      'traded price chg';
+    row-gap: 0;
+  }
+  .mover__price {
+    font-size: 13px;
+  }
+  .mover__traded {
+    text-align: left;
+    font-size: 11.5px;
+  }
+  .mover__star {
+    padding: 6px 8px;
+  }
+  .funds__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The WCAG reflow width (320px): with 44px touch targets beside it, a row only
+   fits once its gaps tighten and the price column drops its 78px floor. It still
+   keeps its own text width (auto, not 0): narrower, the price would spill over
+   the sparkline placeholder, which shrinks instead. */
+@media (max-width: 360px) {
+  .wl-row__main {
+    gap: 6px;
+  }
+  .wl-row__price {
+    min-width: auto;
+  }
+  /* A mover's price sits over its change, in one column, so the ticker keeps the
+     width the two numeric columns' floors took: at 320px those left it 22px, and
+     "NVDA" read "N…". These come after the one-column rules, with the same
+     specificity, so they win. */
+  .mover__main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'sym price'
+      'sym chg';
+    row-gap: 0;
+  }
+  .movers__list--active .mover__main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'sym price'
+      'traded chg';
+  }
 }

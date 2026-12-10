@@ -29,3 +29,6 @@ export interface Ticker {
   symbol: string
   name: string
 }
+
+/** A New York trading date, 'YYYY-MM-DD': the session a daily bar or a close belongs to. */
+export type SessionDate = string
