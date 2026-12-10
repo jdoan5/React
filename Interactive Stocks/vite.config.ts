@@ -20,6 +20,12 @@ function massiveDevProxy(env: Record<string, string>): PluginOption {
         )
         res.statusCode = result.status
         res.setHeader('content-type', 'application/json')
+        // Sent so the policy can be checked locally, as in production. There is no
+        // CDN here, so s-maxage does nothing, but the browser's own cache does honour
+        // stale-while-revalidate: within a day it may answer a history or search
+        // request itself (revalidating in the background) even after sessionStorage
+        // is cleared. Use a fresh origin or a cleared HTTP cache for a cold run.
+        res.setHeader('cache-control', result.cacheControl)
         res.end(result.body)
       })
     },

@@ -16,20 +16,13 @@ export default async function handler(req: Request): Promise<Response> {
     process.env.MASSIVE_BASE_URL ?? 'https://api.massive.com',
     req.headers.get('sec-fetch-site'),
   )
-  const ok = result.status >= 200 && result.status < 300
   return new Response(result.body, {
     status: result.status,
     headers: {
       'content-type': 'application/json',
-      // The data is end-of-day: it changes about once a day. Fifteen minutes at
-      // Vercel's edge, plus a day of stale-while-revalidate, means repeat
-      // visitors are served from the CDN instead of spending the plan's five
-      // calls a minute — a budget every visitor shares, since one key sits
-      // behind this proxy.
-      //
-      // Failures are NEVER cached. A rate-limit (429) or missing-key (503)
-      // response cached at the edge would be handed to every visitor after it.
-      'cache-control': ok ? 'public, s-maxage=900, stale-while-revalidate=86400' : 'no-store',
+      // The cache policy lives in _handler.ts, next to the answers it describes,
+      // so `npm run dev` sends the same header.
+      'cache-control': result.cacheControl,
     },
   })
 }

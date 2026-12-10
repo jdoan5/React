@@ -8,7 +8,7 @@ interface Props {
 export function SearchBar({ onSelect }: Props) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const { results, loading } = useTickerSearch(query)
+  const { results, loading, failure } = useTickerSearch(query)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -18,6 +18,14 @@ export function SearchBar({ onSelect }: Props) {
     document.addEventListener('mousedown', onDoc)
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
+
+  // A failed search is not an empty one: saying "No matches" would claim the
+  // ticker does not exist.
+  const failureText =
+    failure === 'rate-limited'
+      ? 'Search is busy: the data provider allows a few calls a minute. Try again shortly.'
+      : "Search isn't available right now."
+  const failed = open && query.trim() !== '' && results.length === 0 && !loading && failure !== undefined
 
   function choose(symbol: string) {
     onSelect(symbol.toUpperCase())
@@ -53,9 +61,21 @@ export function SearchBar({ onSelect }: Props) {
         onKeyDown={onKeyDown}
         aria-label="Search ticker"
       />
+      {/* Always mounted, outside the list that comes and goes, so a failure is
+          announced when its text arrives: a live region created already holding
+          its text may not be announced at all. */}
+      <span className="sr-only" role="status">
+        {failed ? failureText : ''}
+      </span>
       {open && query.trim() && (
         <ul className="search__results">
-          {results.length === 0 && !loading && <li className="search__empty">No matches</li>}
+          {results.length === 0 &&
+            !loading &&
+            (failed ? (
+              <li className="search__empty">{failureText}</li>
+            ) : (
+              <li className="search__empty">No matches</li>
+            ))}
           {results.map((t) => (
             <li key={t.symbol}>
               <button onClick={() => choose(t.symbol)}>
