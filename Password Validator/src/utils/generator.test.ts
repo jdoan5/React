@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCharset, generatePassword } from './generator'
+import { buildCharset, generatePassword, rerollWithOption } from './generator'
 import { AMBIGUOUS } from '../constants'
 import type { GeneratorOptions } from '../types'
 
@@ -48,5 +48,37 @@ describe('buildCharset', () => {
     expect(set.includes('l')).toBe(false)
     expect(set.includes('0')).toBe(false)
     expect(set.includes('O')).toBe(false)
+  })
+})
+
+describe('rerollWithOption', () => {
+  it('changes only the given option and leaves the input untouched', () => {
+    const { options } = rerollWithOption(base, 'symbols', false)
+    expect(options).toEqual({ ...base, symbols: false })
+    expect(base.symbols).toBe(true)
+  })
+
+  it('rolls the password from the new length', () => {
+    expect(rerollWithOption(base, 'length', 24).password).toHaveLength(24)
+    expect(rerollWithOption({ ...base, length: 24 }, 'length', 6).password).toHaveLength(6)
+  })
+
+  it('rolls the password from the new character classes', () => {
+    const lowerOnly = { ...base, uppercase: false, numbers: false, symbols: false }
+    const withDigits = rerollWithOption(lowerOnly, 'numbers', true).password
+    expect(/^[a-z0-9]+$/.test(withDigits)).toBe(true)
+    expect(/[0-9]/.test(withDigits)).toBe(true)
+
+    expect(/^[a-zA-Z0-9]+$/.test(rerollWithOption(base, 'symbols', false).password)).toBe(true)
+  })
+
+  it('drops ambiguous characters as soon as that option is switched on', () => {
+    const pw = rerollWithOption({ ...base, length: 40 }, 'avoidAmbiguous', true).password
+    for (const ch of AMBIGUOUS) expect(pw.includes(ch)).toBe(false)
+  })
+
+  it('returns an empty password when the last class is switched off', () => {
+    const lowerOnly = { ...base, uppercase: false, numbers: false, symbols: false }
+    expect(rerollWithOption(lowerOnly, 'lowercase', false).password).toBe('')
   })
 })

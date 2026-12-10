@@ -60,7 +60,7 @@ src/
 │   ├── format.ts            human-readable crack time
 │   ├── rules.ts             the requirement checklist
 │   ├── strength.test.ts     ┐ Vitest
-│   └── generator.test.ts    ┘ (19 cases)
+│   └── generator.test.ts    ┘ (24 cases)
 ├── hooks/                   usePasswordStrength · usePasswordGenerator · useClipboard
 └── components/              PasswordInput · StrengthMeter · RequirementList · Feedback · Generator
 ```
@@ -70,7 +70,7 @@ src/
 ```bash
 npm install
 npm run dev      # http://localhost:5175
-npm test         # run the 19 strength + generator unit tests
+npm test         # run the 24 strength + generator unit tests
 npm run build    # type-check + production build
 ```
 

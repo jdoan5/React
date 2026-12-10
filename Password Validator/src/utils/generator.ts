@@ -62,3 +62,13 @@ export function generatePassword(opts: GeneratorOptions): string {
 
   return chars.slice(0, length).join('')
 }
+
+/** Change one option and roll a new password from the changed options, not the old ones. */
+export function rerollWithOption<K extends keyof GeneratorOptions>(
+  opts: GeneratorOptions,
+  key: K,
+  value: GeneratorOptions[K],
+): { options: GeneratorOptions; password: string } {
+  const options: GeneratorOptions = { ...opts, [key]: value }
+  return { options, password: generatePassword(options) }
+}
