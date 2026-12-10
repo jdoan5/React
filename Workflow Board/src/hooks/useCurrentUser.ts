@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useBoardContext } from '../state/BoardContext'
+import { useBoardContext } from '../state/useBoardContext'
 import type { ID } from '../types'
 
 /** The user you're currently acting as, the full roster, and presence helpers. */

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { useBoardContext } from '../state/BoardContext'
+import { useBoardContext } from '../state/useBoardContext'
 import type { ID } from '../types'
 import { isOverdue } from '../utils/format'
 
