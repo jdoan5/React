@@ -1,16 +1,9 @@
-import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from 'react'
+import { useEffect, useReducer, type ReactNode } from 'react'
 import type { HabitState } from '../types'
-import type { Action } from './actions'
+import { HabitContext } from './contexts'
 import { habitReducer } from './habitReducer'
 import { createInitialState } from '../data/seed'
 import { STORAGE_KEY } from '../constants'
-
-interface HabitContextValue {
-  state: HabitState
-  dispatch: Dispatch<Action>
-}
-
-const HabitContext = createContext<HabitContextValue | null>(null)
 
 function init(): HabitState {
   try {
@@ -51,10 +44,4 @@ export function HabitProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return <HabitContext.Provider value={{ state, dispatch }}>{children}</HabitContext.Provider>
-}
-
-export function useHabitContext(): HabitContextValue {
-  const ctx = useContext(HabitContext)
-  if (!ctx) throw new Error('useHabitContext must be used within <HabitProvider>')
-  return ctx
 }

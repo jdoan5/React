@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useHabitContext } from '../state/HabitContext'
+import { useHabitContext } from '../state/useHabitContext'
 import type { Habit } from '../types'
 import { addDays, todayISO } from '../utils/date'
 import { completionRate, currentStreak, isDue, longestStreak } from '../utils/streaks'
