@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useBoardContext } from '../state/BoardContext'
+import { useBoardContext } from '../state/useBoardContext'
 import type { ID, Task } from '../types'
 
 type TaskPatch = Partial<Omit<Task, 'id' | 'createdAt' | 'createdBy'>>

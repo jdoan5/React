@@ -1,16 +1,9 @@
-import { createContext, useContext, useEffect, useReducer, type Dispatch, type ReactNode } from 'react'
+import { useEffect, useReducer, type ReactNode } from 'react'
 import type { BoardState } from '../types'
-import type { Action } from './actions'
+import { BoardContext } from './contexts'
 import { boardReducer } from './boardReducer'
 import { createInitialState } from '../data/seed'
 import { STORAGE_KEY } from '../constants'
-
-interface BoardContextValue {
-  state: BoardState
-  dispatch: Dispatch<Action>
-}
-
-const BoardContext = createContext<BoardContextValue | null>(null)
 
 /** Lazy initialiser: rehydrate from localStorage, or fall back to seed data. */
 function init(): BoardState {
@@ -54,11 +47,4 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return <BoardContext.Provider value={{ state, dispatch }}>{children}</BoardContext.Provider>
-}
-
-/** Low-level accessor. Most components should use the richer hooks in /hooks. */
-export function useBoardContext(): BoardContextValue {
-  const ctx = useContext(BoardContext)
-  if (!ctx) throw new Error('useBoardContext must be used within <BoardProvider>')
-  return ctx
 }

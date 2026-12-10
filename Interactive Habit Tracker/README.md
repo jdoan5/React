@@ -92,7 +92,7 @@ src/
 │   ├── streaks.test.ts      ← 12 Vitest cases
 │   └── schedule.ts          schedule labels & weekday toggles
 ├── data/seed.ts             realistic demo habits + history
-├── state/                   actions · habitReducer · HabitContext
+├── state/                   actions · habitReducer · contexts · HabitContext · useHabitContext
 ├── hooks/                   useHabits · useHabitStats · useOverview · useLocalStorage
 └── components/              Header · HabitCard · ProgressRing · Heatmap · HabitForm · EmptyState
 ```

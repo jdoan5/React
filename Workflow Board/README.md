@@ -80,7 +80,9 @@ src/
 ├── state/
 │   ├── actions.ts                Discriminated-union action types
 │   ├── boardReducer.ts           Pure state transitions + auto-logged activity
-│   └── BoardContext.tsx          Provider: persistence + cross-tab sync
+│   ├── BoardContext.tsx          Provider: persistence + cross-tab sync
+│   ├── contexts.ts               Context object + value type
+│   └── useBoardContext.ts        Low-level context accessor
 ├── hooks/                        Custom hooks (the heart of the app)
 │   ├── useBoard.ts               State + memoized action creators
 │   ├── useCurrentUser.ts         Identity, roster, presence

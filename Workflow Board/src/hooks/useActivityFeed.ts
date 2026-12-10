@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useBoardContext } from '../state/BoardContext'
+import { useBoardContext } from '../state/useBoardContext'
 
 /** The recent activity log, with each entry's user resolved for rendering. */
 export function useActivityFeed(limit = 40) {

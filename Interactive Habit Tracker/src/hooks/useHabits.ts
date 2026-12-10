@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useHabitContext } from '../state/HabitContext'
+import { useHabitContext } from '../state/useHabitContext'
 import type { HabitPatch } from '../state/actions'
 import type { ID, Weekday } from '../types'
 

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   DndContext,
   DragOverlay,
@@ -49,9 +49,14 @@ export function Board({ filters }: Props) {
   const [selectedTaskId, setSelectedTaskId] = useState<ID | null>(null)
   const dragOriginColumn = useRef<ID | null>(null)
 
-  // Latest state for use inside drag handlers (avoids stale closures).
+  // Latest state for use inside drag handlers (avoids stale closures). Synced in a
+  // layout effect: dnd-kit never calls a handler during render or a layout effect
+  // (only from its sensors and its own passive effects), so each commit has
+  // updated the ref before the next handler runs.
   const stateRef = useRef<BoardState>(state)
-  stateRef.current = state
+  useLayoutEffect(() => {
+    stateRef.current = state
+  }, [state])
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
